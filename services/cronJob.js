@@ -43,9 +43,6 @@ const scheduleDayReset = () => {
   });
 };
 
-
-
-
 const update10minCandles = () => {
   cron.schedule("*/10 * * * *", async () => {
     if (isTradingHour()) {
@@ -58,10 +55,9 @@ const update10minCandles = () => {
   });
 };
 
-
 const generateRandomDataEvery5Second = () => {
   cron.schedule("*/5 * * * * *", async () => {
-    if (!isTradingHour()) {
+    if (isTradingHour()) {
       const stock = await Stock.find();
       stock.forEach(async (s) => {
         await generateStockData(s.symbol);
@@ -69,6 +65,5 @@ const generateRandomDataEvery5Second = () => {
     }
   });
 };
-
 
 export { scheduleDayReset, update10minCandles, generateRandomDataEvery5Second };

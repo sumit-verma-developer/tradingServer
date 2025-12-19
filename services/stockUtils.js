@@ -30,7 +30,8 @@ const generateStockData = async (symbol) => {
   const time = Math.floor(now.getTime() / 1000);
 
   // Random change percentage relative to currentTradePrice (resolved server-side by us)
-  const changePercentage = Math.random() * (maxChange - minChange) + minChange + trendModifier;
+  const changePercentage =
+    Math.random() * (maxChange - minChange) + minChange + trendModifier;
 
   // For high/low variations
   const patternType = Math.random();
@@ -44,32 +45,81 @@ const generateStockData = async (symbol) => {
             vars: {
               base: "$currentTradePrice",
               newClose: {
-                $round: [[{ $multiply: ["$currentTradePrice", { $add: [1, changePercentage] }] }], 2],
+                $round: [
+                  {
+                    $multiply: [
+                      "$currentTradePrice",
+                      { $add: [1, changePercentage] },
+                    ],
+                  },
+                  2,
+                ],
               },
               lastIndex: { $subtract: [{ $size: "$dayTimeSeries" }, 1] },
-              last: { $arrayElemAt: ["$dayTimeSeries", { $subtract: [{ $size: "$dayTimeSeries" }, 1] }] },
+              last: {
+                $arrayElemAt: [
+                  "$dayTimeSeries",
+                  { $subtract: [{ $size: "$dayTimeSeries" }, 1] },
+                ],
+              },
             },
             in: {
               $cond: [
                 {
                   $and: [
                     { $gt: [{ $size: "$dayTimeSeries" }, 0] },
-                    { $eq: [{ $substrBytes: ["$$last.timestamp", 0, 16] }, minuteKey] },
+                    {
+                      $eq: [
+                        { $substrBytes: ["$$last.timestamp", 0, 16] },
+                        minuteKey,
+                      ],
+                    },
                   ],
                 },
                 {
                   $concatArrays: [
-                    { $slice: ["$dayTimeSeries", { $subtract: [{ $size: "$dayTimeSeries" }, 1] }] },
+                    {
+                      $slice: [
+                        "$dayTimeSeries",
+                        { $subtract: [{ $size: "$dayTimeSeries" }, 1] },
+                      ],
+                    },
                     [
                       {
                         $mergeObjects: [
                           "$$last",
                           {
                             high: {
-                              $round: [[{ $max: ["$$last.high", { $add: ["$$newClose", { $multiply: [Math.random(), 1] }] }] }], 2],
+                              $round: [
+                                {
+                                  $max: [
+                                    "$$last.high",
+                                    {
+                                      $add: [
+                                        "$$newClose",
+                                        { $multiply: [Math.random(), 1] },
+                                      ],
+                                    },
+                                  ],
+                                },
+                                2,
+                              ],
                             },
                             low: {
-                              $round: [[{ $min: ["$$last.low", { $subtract: ["$$newClose", { $multiply: [Math.random(), 1] }] }] }], 2],
+                              $round: [
+                                {
+                                  $min: [
+                                    "$$last.low",
+                                    {
+                                      $subtract: [
+                                        "$$newClose",
+                                        { $multiply: [Math.random(), 1] },
+                                      ],
+                                    },
+                                  ],
+                                },
+                                2,
+                              ],
                             },
                             close: "$$newClose",
                           },
@@ -85,10 +135,21 @@ const generateStockData = async (symbol) => {
                     _internal_originalTime: time,
                     open: "$$base",
                     high: {
-                      $round: [[{ $add: ["$$base", { $multiply: [Math.random(), 2] }] }], 2],
+                      $round: [
+                        { $add: ["$$base", { $multiply: [Math.random(), 2] }] },
+                        2,
+                      ],
                     },
                     low: {
-                      $round: [[{ $subtract: ["$$base", { $multiply: [Math.random(), 2] }] }], 2],
+                      $round: [
+                        {
+                          $subtract: [
+                            "$$base",
+                            { $multiply: [Math.random(), 2] },
+                          ],
+                        },
+                        2,
+                      ],
                     },
                     close: "$$newClose",
                   },
@@ -98,7 +159,15 @@ const generateStockData = async (symbol) => {
           },
         },
         currentTradePrice: {
-          $round: [[{ $multiply: ["$currentTradePrice", { $add: [1, changePercentage] }] }], 2],
+          $round: [
+            {
+              $multiply: [
+                "$currentTradePrice",
+                { $add: [1, changePercentage] },
+              ],
+            },
+            2,
+          ],
         },
       },
     },
@@ -126,9 +195,10 @@ const store10Min = async (symbol) => {
   }
 
   const currentPrice = stock.currentTradePrice;
-  const latestItem = Array.isArray(stock.dayTimeSeries) && stock.dayTimeSeries.length
-    ? stock.dayTimeSeries[stock.dayTimeSeries.length - 1]
-    : null;
+  const latestItem =
+    Array.isArray(stock.dayTimeSeries) && stock.dayTimeSeries.length
+      ? stock.dayTimeSeries[stock.dayTimeSeries.length - 1]
+      : null;
 
   const candleBase = latestItem || {
     open: currentPrice,
@@ -147,7 +217,10 @@ const store10Min = async (symbol) => {
     close: roundToTwoDecimals(candleBase.close),
   };
 
-  await Stock.updateOne({ symbol }, { $push: { tenMinTimeSeries: tenMinCandle } });
+  await Stock.updateOne(
+    { symbol },
+    { $push: { tenMinTimeSeries: tenMinCandle } }
+  );
   return true;
 };
 

@@ -39,8 +39,8 @@ const verifyBiometrics = async (req, res) => {
   if (!user.biometric_key) {
     throw new UnauthenticatedError("biometricKey not found");
   }
-//   const key = new NodeRSA(user.biometric_key);
-  const isVerifiedSignature = new verifySignature(
+  //   const key = new NodeRSA(user.biometric_key);
+  const isVerifiedSignature = await verifySignature(
     signature,
     user.id,
     user.biometric_key
@@ -70,14 +70,16 @@ const verifyBiometrics = async (req, res) => {
     });
 };
 
-
 async function verifySignature(signature, payload, public_key) {
   const Public_key_Buffer = Buffer.from(public_key, "base64");
   const key = new NodeRSA(Public_key_Buffer);
-  const signedData = key.importKey(Public_key_Buffer, 'public-der');
-  const signatureVerified = signedData.verify(Buffer.from(payload), signature, 'utf8');
+  const signedData = key.importKey(Public_key_Buffer, "public-der");
+  const signatureVerified = signedData.verify(
+    Buffer.from(payload),
+    signature,
+    "utf8"
+  );
   return signatureVerified;
 }
-
 
 export { uploadBiometrics, verifyBiometrics };

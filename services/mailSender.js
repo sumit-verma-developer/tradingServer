@@ -26,7 +26,6 @@ export const mailSender = async (email, otp, otp_type) => {
       },
     });
 
-
     let info = await transporter.sendMail({
       from: process.env.MAIL_FROM,
       to: email,
