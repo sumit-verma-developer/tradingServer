@@ -14,7 +14,7 @@ import stockrouter from "./routes/stocks.js";
 import authenticateSocketUser from "./middleware/socketAuth.js";
 import {
   scheduleDayReset,
-update10minCandles,
+  update10minCandles,
   generateRandomDataEvery5Second,
 } from "./services/cronJob.js";
 import { Server } from "socket.io";
@@ -92,23 +92,21 @@ io.on("connection", (socket) => {
       socket.data.intervals.delete(intervalId);
     }
   });
+
   socket.on("subscribeToMultipleStocks", async (stockSymbols) => {
     console.log(
       `Client ${socket.id} subscribed to stocks: ${stockSymbols.join(", ")}`
     );
     const sendUpdates = async () => {
       try {
-        for (const symbol of stockSymbols) {
-          const stocks = await Stock.findOne({ symbol: symbol });
-          if (!stocks) {
-            console.error(
-              `No stocks found with symbols: ${stockSymbols.join(", ")}`
-            );
-            continue;
-          } else {
-            socket.emit(`stockUpdate:${symbol}`, stocks);
-          }
-        }
+        const stocks = await Stock.find({ symbol: { $in: stockSymbols } });
+
+        const stockData = stocks.map((stock) => ({
+          symbol: stock.symbol,
+          currentTradePrice: stock.currentTradePrice,
+          lastDayTradePrice: stock.lastDayTradePrice,
+        }));
+        socket.emit("stockUpdateMultipleStocksData", stockData);
       } catch (error) {
         console.error("Error sending stock update:", error);
       }
